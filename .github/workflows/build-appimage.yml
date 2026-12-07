@@ -5,6 +5,8 @@ on:
   push:
     branches:
       - main
+    tags:
+      - 'v*'
     paths:
       - '.github/workflows/build-appimage.yml'
       - 'packaging/**'
@@ -15,6 +17,7 @@ on:
 
 permissions:
   contents: read
+   contents: write
 
 jobs:
   appimage:
@@ -26,6 +29,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           toolchain: stable
+          
       - uses: astral-sh/setup-uv@v5
         with:
           enable-cache: true
@@ -37,7 +41,9 @@ jobs:
             libgtk-3-dev \
             libxkbcommon-dev \
             libssl-dev \
-            pkg-config
+          pkg-config
+            pkg-config \
+            libfuse2
 
           wget -q \
             https://github.com/AppImage/AppImageKit/releases/download/continuous/appimagetool-x86_64.AppImage
@@ -82,9 +88,16 @@ jobs:
           } >> "$GITHUB_ENV"
 
       - name: Build AppImage
+        shell: bash
         run: |
           VERSION="${GITHUB_SHA::12}" \
             bash packaging/build-appimage.sh
+          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then
+            VERSION="$GITHUB_REF_NAME"
+          else
+            VERSION="${GITHUB_SHA::12}"
+          fi
+          VERSION="$VERSION" bash packaging/build-appimage.sh
 
       - name: Create compressed download archive
         run: |
@@ -95,7 +108,17 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: pyTempArduino-AppImage-${{ github.sha }}
+           name: pyTempArduino-AppImage-${{ github.ref_name }}
           path: |
             pyTempArduino-*.AppImage
             pytemp-arduino-ui.tar.xz
           if-no-files-found: error
+
+      - name: Publish AppImage GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            pyTempArduino-*.AppImage
+            pytemp-arduino-ui.tar.xz
