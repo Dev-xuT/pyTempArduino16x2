@@ -1,33 +1,15 @@
-Simple, fast and resource-intensive script for PC and Aruduino. 
 
-Made to create a Display with the CPU and GPU temperatures and also with control of the fan speeds by PWM, 
-adding extra outputs to your system, ensuring silence and good cooling. 
 
-All the use is by directly editing the files (A graphic interface for this is in the near plans) 
-but even so due to the simplicity of the project this does not become something difficult even for beginners. 
+## Rust desktop interface
 
-Some knowledge in electronics is always good, Help with Arduino programming and connections. 
+A desktop interface is available in `rust-ui/`. It runs the existing Python controller (the Python code is not converted to Rust) and provides controls for the Arduino serial port, CPU and GPU temperature sensors from `SensorList.py`, the temperature-to-PWM range, and update interval. The output and errors from the Python process are shown in the window. Closing the interface terminates its managed Python process.
 
-You need to have the Arduino IDE, Python, and the psutil, serial, and time dependencies. 
+On Linux, install Python dependencies and run the interface from the repository root:
 
-This project for now is only available and working on Linux, windows support will be added in the distant future ;)
+```bash
+python3 -m pip install psutil pyserial
+cd rust-ui
+cargo run --release
+```
 
-Explain about pins 9 and 10<
-
-How to find your Arduino with lsusb<
-
-How to upload Arduino code<
-
-About the SensorsList.py<
-
-How to configure the Python script<
-
-How to run the Python script<
-
-How to make the script run on sistem boot<
-
-Possibles errors and how to correction<
-
-Adding the Arduino rules (only if this is nedded)<
-
-"""""This file is under construction and the rest of the information will be added soon"""""
+If needed, change the Python executable or script paths in the interface. The default script paths assume the application is started from the `rust-ui` directory. Sensor discovery uses `psutil.sensors_temperatures()`, so the available sensor list depends on the system's hardware and Linux sensor configuration. Select the correct CPU/GPU sensors and verify the Arduino PWM/fan safety configuration before starting.
