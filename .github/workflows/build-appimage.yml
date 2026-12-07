@@ -1,0 +1,49 @@
+name: Build AppImage
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - rust-sensor-controller-ui
+      - appimage-packaging
+
+permissions:
+  contents: write
+
+jobs:
+  appimage:
+    runs-on: ubuntu-24.04
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgtk-3-dev libxkbcommon-dev libssl-dev
+          wget -q \
+            https://github.com/AppImage/AppImageKit/releases/download/continuous/appimagetool-x86_64.AppImage
+          chmod +x appimagetool-x86_64.AppImage
+          echo "PATH=$PWD:$PATH" >> "$GITHUB_ENV"
+
+      - name: Install Python dependencies
+        run: |
+          python3 -m pip install --user psutil pyserial
+
+      - name: Build AppImage
+        run: VERSION="${GITHUB_SHA}" bash packaging/build-appimage.sh
+
+      - name: Compress final artifact
+        run: |
+          tar -I 'xz -9' \
+            -cJf pytemp-arduino-ui.tar.xz \
+            pyTempArduino-*.AppImage
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pyTempArduino-AppImage
+          path: |
+            pyTempArduino-*.AppImage
+            pytemp-arduino-ui.tar.xz
